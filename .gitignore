@@ -1,0 +1,10 @@
+# Secrets
+.env
+.env.local
+.env.*
+
+# Dependencies
+node_modules/
+
+# Logs
+*.log
