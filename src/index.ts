@@ -55,13 +55,28 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       },
       body: JSON.stringify({
         name: projectName,
+        target: 'production',
         files: files,
         projectSettings: { framework: (framework === "null" || !framework)  ? null : framework }
       })
     })
 
     const data = await response.json() as any
-    const projectUrl = data.alias?.[0] || data.url
+
+    const deploymentId = data.id;
+    let deploymentData = data;
+    let status = data.readyState;
+
+    while (status !== "READY" && status !== "ERROR") {
+      await new Promise(r => setTimeout(r, 2000));
+      const check = await fetch(`https://api.vercel.com/v13/deployments/${deploymentId}`, {
+        headers: { "Authorization": `Bearer ${process.env.VERCEL_TOKEN}` }
+      });
+      deploymentData = await check.json() as any; 
+      status = deploymentData.readyState;
+    }
+
+    const projectUrl = `https://${deploymentData.alias?.[0] ?? deploymentData.url}`;
 
     return {
       content: [{
